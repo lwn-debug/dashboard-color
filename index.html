@@ -1,0 +1,741 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Data Atelier · 数据分析看板</title>
+  <script src="https://sf3-scmcdn-cn.feishucdn.com/obj/feishu-static/miaoda/coding-unpkg-sdk/react@18.3.1/umd/react.development.js" crossorigin="anonymous"></script>
+  <script src="https://sf3-scmcdn-cn.feishucdn.com/obj/feishu-static/miaoda/coding-unpkg-sdk/react-dom@18.3.1/umd/react-dom.development.js" crossorigin="anonymous"></script>
+  <script src="https://sf3-scmcdn-cn.feishucdn.com/obj/feishu-static/miaoda/coding-unpkg-sdk/@babel/standalone@7.29.0/babel.min.js" crossorigin="anonymous"></script>
+  <script src="https://sf3-scmcdn-cn.feishucdn.com/obj/feishu-static/miaoda/coding-unpkg-sdk/echarts@5.6.0/dist/echarts.min.js" crossorigin="anonymous"></script>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <style>
+    :root {
+      --ink: #17202b;
+      --muted: #6e7b89;
+      --line: #dfe6ec;
+      --soft: #f4f7f9;
+      --paper: #fbfcfd;
+      --coral: #f26b5b;
+      --coral-deep: #c84d40;
+      --cyan: #20b6c8;
+      --cyan-soft: #e7f8fa;
+      --yellow: #f2c45e;
+      --green: #67b77a;
+      --danger: #c84d40;
+      --shadow: 0 12px 34px rgba(36, 54, 74, .08);
+      --radius: 14px;
+      font-family: Inter, ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+      color: var(--ink);
+      background: #edf2f5;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: #edf2f5; color: var(--ink); }
+    button, input, select, textarea { font: inherit; }
+    button { cursor: pointer; }
+    .app-shell { min-height: 100vh; display: grid; grid-template-columns: 236px 1fr; }
+    .sidebar { background: #17202b; color: #ecf3f5; padding: 26px 16px; display: flex; flex-direction: column; gap: 28px; }
+    .brand { display: flex; gap: 11px; align-items: center; padding: 0 10px; }
+    .brand-mark { width: 34px; height: 34px; border-radius: 10px; background: var(--coral); display: grid; place-items: center; font-weight: 800; font-size: 17px; color: #fff; box-shadow: 0 8px 20px rgba(242,107,91,.28); }
+    .brand strong { display: block; font-size: 15px; letter-spacing: .02em; }
+    .brand span { display: block; color: #9eabb5; font-size: 11px; margin-top: 3px; }
+    .nav-label { color: #73818c; text-transform: uppercase; letter-spacing: .14em; font-size: 10px; padding: 0 12px 7px; }
+    .nav { display: grid; gap: 5px; }
+    .nav button { color: #b4c0c8; background: transparent; border: 0; padding: 12px 12px; border-radius: 10px; text-align: left; display: flex; gap: 10px; align-items: center; font-size: 13px; transition: .18s ease; }
+    .nav button:hover { color: #fff; background: rgba(255,255,255,.08); }
+    .nav button.active { color: #fff; background: #273440; box-shadow: inset 3px 0 0 var(--coral); }
+    .nav-icon { width: 20px; text-align: center; font-size: 15px; }
+    .sidebar-foot { margin-top: auto; border-top: 1px solid #2a3842; padding: 16px 10px 0; color: #84929d; font-size: 11px; line-height: 1.6; }
+    .workspace { min-width: 0; }
+    .topbar { height: 70px; background: rgba(251,252,253,.92); border-bottom: 1px solid var(--line); display: flex; justify-content: space-between; align-items: center; padding: 0 34px; position: sticky; top: 0; z-index: 4; backdrop-filter: blur(10px); }
+    .topbar h1 { font-size: 17px; margin: 0; letter-spacing: -.02em; }
+    .topbar p { color: var(--muted); font-size: 12px; margin: 3px 0 0; }
+    .top-actions { display: flex; gap: 10px; align-items: center; }
+    .status-pill { display: inline-flex; align-items: center; gap: 7px; font-size: 11px; color: #4f6773; padding: 7px 10px; border: 1px solid var(--line); border-radius: 99px; background: #fff; }
+    .status-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--green); }
+    .content { padding: 28px 34px 48px; max-width: 1600px; margin: 0 auto; }
+    .page-head { display: flex; justify-content: space-between; gap: 18px; align-items: flex-end; margin-bottom: 23px; }
+    .eyebrow { color: var(--coral-deep); text-transform: uppercase; letter-spacing: .18em; font-size: 10px; font-weight: 700; }
+    .page-head h2 { margin: 7px 0 4px; font-size: 27px; letter-spacing: -.045em; }
+    .page-head p { margin: 0; color: var(--muted); font-size: 13px; }
+    .head-note { border-left: 2px solid var(--yellow); padding: 2px 0 2px 12px; color: #5e6d76; font-size: 12px; line-height: 1.5; max-width: 310px; }
+    .btn { border: 1px solid var(--line); border-radius: 9px; padding: 9px 13px; background: #fff; color: var(--ink); font-size: 12px; transition: .18s ease; }
+    .btn:hover { border-color: #b9c8d2; transform: translateY(-1px); }
+    .btn.primary { color: #fff; background: var(--coral); border-color: var(--coral); box-shadow: 0 8px 18px rgba(242,107,91,.2); }
+    .btn.primary:hover { background: var(--coral-deep); border-color: var(--coral-deep); }
+    .btn.ghost { background: transparent; }
+    .btn.small { padding: 7px 10px; font-size: 11px; }
+    .grid { display: grid; gap: 18px; }
+    .import-grid { grid-template-columns: minmax(360px, 1.3fr) minmax(290px, .7fr); align-items: start; }
+    .dashboard-grid { grid-template-columns: repeat(12, 1fr); }
+    .card { background: var(--paper); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow); }
+    .card-head { display: flex; justify-content: space-between; gap: 12px; align-items: center; padding: 18px 20px 14px; border-bottom: 1px solid var(--line); }
+    .card-head h3 { margin: 0; font-size: 13px; letter-spacing: -.01em; }
+    .card-head p { margin: 4px 0 0; color: var(--muted); font-size: 11px; }
+    .card-body { padding: 18px 20px; }
+    .span-12 { grid-column: span 12; }
+    .span-8 { grid-column: span 8; }
+    .span-7 { grid-column: span 7; }
+    .span-6 { grid-column: span 6; }
+    .span-5 { grid-column: span 5; }
+    .span-4 { grid-column: span 4; }
+    .span-3 { grid-column: span 3; }
+    .dropzone { border: 1px dashed #b8c8d2; border-radius: 11px; background: #f8fafb; padding: 14px; display: flex; align-items: center; gap: 12px; }
+    .dropzone .drop-icon { width: 34px; height: 34px; border-radius: 9px; background: var(--cyan-soft); color: var(--cyan); display: grid; place-items: center; font-size: 17px; }
+    .dropzone strong { display: block; font-size: 12px; }
+    .dropzone span { display: block; color: var(--muted); font-size: 11px; margin-top: 2px; }
+    .dropzone input { margin-left: auto; width: 100px; font-size: 10px; }
+    .field-row { display: grid; grid-template-columns: 1fr 1fr; gap: 11px; margin-top: 14px; }
+    .field label { color: #596873; font-size: 11px; display: block; margin-bottom: 6px; }
+    .field input, .field select, .field textarea { width: 100%; border: 1px solid var(--line); background: #fff; color: var(--ink); border-radius: 8px; padding: 9px 10px; outline: none; }
+    .field input:focus, .field select:focus, .field textarea:focus { border-color: var(--cyan); box-shadow: 0 0 0 3px rgba(32,182,200,.12); }
+    .raw-input { width: 100%; min-height: 165px; resize: vertical; line-height: 1.55; font-family: "SFMono-Regular", Consolas, monospace; font-size: 11px; }
+    .field-actions { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 13px; }
+    .toggle { display: flex; gap: 8px; align-items: center; color: #5d6a74; font-size: 11px; }
+    .toggle input { accent-color: var(--coral); }
+    .schema { display: grid; gap: 9px; }
+    .schema-row { display: flex; justify-content: space-between; gap: 10px; align-items: center; padding: 9px 10px; background: #f7f9fa; border: 1px solid #e7ecef; border-radius: 9px; }
+    .schema-name { font-size: 12px; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .schema-stat { color: var(--muted); font-size: 10px; display: flex; gap: 7px; align-items: center; white-space: nowrap; }
+    .badge { border-radius: 99px; padding: 3px 7px; font-size: 9px; font-weight: 700; letter-spacing: .03em; }
+    .badge.num { background: #fff3db; color: #a87918; }
+    .badge.date { background: #e9f6ec; color: #3e8b50; }
+    .badge.text { background: #e8f2fb; color: #447aab; }
+    .mini-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 9px; margin-bottom: 15px; }
+    .mini-stat { padding: 11px 12px; border: 1px solid var(--line); border-radius: 10px; background: #fff; }
+    .mini-stat span { display: block; color: var(--muted); font-size: 10px; }
+    .mini-stat strong { display: block; margin-top: 5px; font-size: 18px; letter-spacing: -.04em; }
+    .table-wrap { overflow: auto; border: 1px solid var(--line); border-radius: 10px; background: #fff; }
+    table { width: 100%; border-collapse: collapse; min-width: 600px; }
+    th, td { padding: 10px 12px; border-bottom: 1px solid #edf0f2; text-align: left; font-size: 11px; white-space: nowrap; }
+    th { color: #52616c; background: #f5f7f8; font-weight: 700; position: sticky; top: 0; z-index: 1; }
+    tr:last-child td { border-bottom: 0; }
+    td.num-cell { font-variant-numeric: tabular-nums; text-align: right; }
+    .muted { color: var(--muted); }
+    .empty { padding: 46px 22px; text-align: center; color: var(--muted); font-size: 12px; }
+    .empty strong { color: var(--ink); display: block; margin-bottom: 6px; font-size: 14px; }
+    .toolbar { display: flex; gap: 9px; flex-wrap: wrap; align-items: flex-end; }
+    .toolbar .field { min-width: 150px; }
+    .filter-bar { padding: 13px 15px; border: 1px solid #ecd89f; background: #fffbec; border-radius: 10px; display: flex; justify-content: space-between; gap: 10px; align-items: center; margin-bottom: 18px; }
+    .filter-bar span { font-size: 11px; color: #7a6429; }
+    .filter-bar strong { color: #50421b; }
+    .kpis { display: grid; grid-template-columns: repeat(4, 1fr); gap: 13px; grid-column: span 12; }
+    .kpi { padding: 17px 18px 16px; background: var(--paper); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow); position: relative; overflow: hidden; }
+    .kpi::after { content: ""; position: absolute; width: 75px; height: 75px; right: -20px; bottom: -20px; border-radius: 50%; background: var(--kpi-color, var(--cyan)); opacity: .09; }
+    .kpi .kpi-label { color: var(--muted); font-size: 11px; }
+    .kpi .kpi-value { font-size: 26px; letter-spacing: -.05em; margin-top: 9px; font-weight: 720; font-variant-numeric: tabular-nums; }
+    .kpi .kpi-foot { margin-top: 8px; color: #5b707a; font-size: 10px; }
+    .chart-card { min-height: 360px; }
+    .chart { height: 300px; width: 100%; }
+    .chart-card .card-body { padding-top: 7px; }
+    .legend-note { display: flex; align-items: center; gap: 6px; color: var(--muted); font-size: 10px; }
+    .legend-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--coral); }
+    .metric-grid { display: grid; grid-template-columns: repeat(4, minmax(145px, 1fr)); gap: 11px; }
+    .metric-grid .field:last-child { grid-column: span 1; }
+    .metric-summary { display: block; }
+    .metric-result-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; align-items: start; }
+    .metric-result { padding: 13px 14px; background: #fff; border: 1px solid var(--line); border-radius: 10px; min-width: 0; }
+    .metric-result .metric-label { color: var(--muted); font-size: 10px; }
+    .metric-result strong { display: block; margin-top: 7px; font-size: 22px; letter-spacing: -.045em; font-variant-numeric: tabular-nums; }
+    .metric-result small { color: #71808b; display: block; margin-top: 6px; font-size: 10px; }
+    .metric-result.overall { border-top: 3px solid var(--cyan); }
+    .metric-result.ad { border-top: 3px solid var(--coral); }
+    .metric-result.acos { border-top: 3px solid var(--yellow); }
+    .flag-panel { border: 1px solid #f0d8d3; background: #fff9f7; border-radius: 10px; padding: 13px 14px; }
+    .flag-panel h4 { margin: 0; font-size: 12px; }
+    .flag-panel p { margin: 5px 0 11px; color: var(--muted); font-size: 10px; line-height: 1.5; }
+    .flag-list { display: flex; flex-wrap: wrap; gap: 7px; }
+    .flag-item { border: 1px solid #f0d8d3; background: #fff; border-radius: 8px; padding: 8px 9px; min-width: 118px; }
+    .flag-item strong { display: block; font-size: 11px; }
+    .flag-tags { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 5px; }
+    .flag-tag { color: #a54d43; background: #fff0ec; border-radius: 99px; padding: 3px 6px; font-size: 9px; }
+    .metric-anomaly { margin-top: 13px; padding-top: 11px; border-top: 1px dashed #dfe6ea; }
+    .metric-anomaly-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+    .metric-anomaly-title { font-size: 11px; font-weight: 680; }
+    .metric-anomaly-threshold { color: var(--muted); font-size: 9px; white-space: nowrap; }
+    .metric-anomaly .anomaly-items { margin-top: 9px; max-height: 210px; overflow: auto; align-content: flex-start; }
+    .anomaly-items { display: flex; flex-wrap: wrap; gap: 7px; }
+    .anomaly-item { border: 1px solid #e7ecef; background: #f8fafb; border-radius: 8px; padding: 7px 8px; min-width: 100px; }
+    .anomaly-item strong { display: block; font-size: 11px; }
+    .anomaly-value { color: #9f5146; font-size: 10px; margin-top: 4px; font-variant-numeric: tabular-nums; }
+    .anomaly-empty { color: var(--muted); font-size: 10px; padding-top: 4px; }
+    .product-cell { font-weight: 650; }
+    .product-cell.flagged { color: var(--danger); }
+    .row-flag { display: inline-flex; margin-left: 6px; gap: 3px; vertical-align: middle; }
+    .row-flag span { width: 5px; height: 5px; border-radius: 50%; background: var(--danger); display: inline-block; }
+    .rename-hint { color: var(--muted); font-size: 10px; line-height: 1.5; margin: 9px 0 0; }
+    .split-note { color: var(--muted); font-size: 10px; line-height: 1.5; margin: 10px 0 0; }
+    .check { display: flex; gap: 7px; align-items: center; font-size: 11px; color: #5d6a74; }
+    .check input { accent-color: var(--coral); }
+    .workflow { display: grid; grid-template-columns: repeat(4, 1fr); gap: 9px; margin-bottom: 22px; }
+    .workflow-step { border: 1px solid var(--line); background: rgba(251,252,253,.74); border-radius: 10px; padding: 11px 12px; display: flex; gap: 10px; align-items: center; min-width: 0; }
+    .workflow-step .step-no { width: 24px; height: 24px; border-radius: 50%; border: 1px solid #cbd6dd; color: #81909a; display: grid; place-items: center; font-size: 10px; flex: 0 0 auto; }
+    .workflow-step strong { display: block; font-size: 11px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .workflow-step span { display: block; color: var(--muted); font-size: 10px; margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .workflow-step.done { border-color: #b6ddd1; background: #f2fbf7; }
+    .workflow-step.done .step-no { background: var(--green); border-color: var(--green); color: #fff; }
+    .workflow-step.current { border-color: var(--coral); box-shadow: 0 0 0 3px rgba(242,107,91,.08); }
+    .workflow-step.current .step-no { background: var(--coral); border-color: var(--coral); color: #fff; }
+    .footer-note { text-align: center; color: #8b979f; font-size: 10px; margin-top: 26px; }
+    .toast { position: fixed; right: 25px; bottom: 24px; z-index: 20; background: #17202b; color: #fff; border-radius: 9px; padding: 11px 14px; font-size: 12px; box-shadow: 0 12px 28px rgba(23,32,43,.25); animation: rise .22s ease-out; }
+    @keyframes rise { from { opacity: 0; transform: translateY(7px); } to { opacity: 1; transform: translateY(0); } }
+    @media (max-width: 1120px) { .app-shell { grid-template-columns: 190px 1fr; } .content { padding: 23px; } .topbar { padding: 0 23px; } .import-grid { grid-template-columns: 1fr; } .kpis { grid-template-columns: repeat(2, 1fr); } .metric-grid { grid-template-columns: repeat(3, 1fr); } .span-8, .span-7, .span-6, .span-5, .span-4 { grid-column: span 12; } }
+    @media (max-width: 720px) { .app-shell { display: block; } .sidebar { padding: 13px 14px; display: block; } .brand { margin-bottom: 13px; } .nav-label, .sidebar-foot { display: none; } .nav { display: flex; gap: 6px; } .nav button { padding: 9px 10px; } .topbar { height: auto; padding: 15px; align-items: flex-start; gap: 12px; flex-direction: column; } .top-actions { width: 100%; justify-content: space-between; } .content { padding: 18px 14px 35px; } .page-head { display: block; } .head-note { margin-top: 14px; } .field-row { grid-template-columns: 1fr; } .kpis { grid-template-columns: 1fr 1fr; gap: 9px; } .kpi .kpi-value { font-size: 21px; } .toolbar .field { min-width: 100%; } .workflow { grid-template-columns: 1fr 1fr; } .metric-grid, .metric-result-grid { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body>
+  <div id="root"></div>
+  <script type="text/babel">
+    const { useState, useMemo, useEffect, useRef } = React;
+
+    const SAMPLE_CSV = `日期,渠道,地区,产品线,订单金额,订单数
+2026-01-03,直营,华东,智能硬件,12800,42
+2026-01-06,电商,华南,智能硬件,9600,31
+2026-01-12,直营,华北,软件订阅,15400,58
+2026-01-17,代理,华东,软件订阅,8200,27
+2026-01-21,电商,西南,智能硬件,11700,39
+2026-01-28,直营,华南,企业服务,19800,21
+2026-02-02,代理,华北,企业服务,14200,16
+2026-02-07,电商,华东,软件订阅,17600,64
+2026-02-14,直营,西南,智能硬件,10900,34
+2026-02-19,代理,华南,企业服务,13100,15
+2026-02-25,电商,华北,智能硬件,12500,41
+2026-03-04,直营,华东,软件订阅,21300,75
+2026-03-09,代理,西南,智能硬件,8900,28
+2026-03-15,电商,华南,企业服务,16700,19
+2026-03-22,直营,华北,企业服务,22400,24
+2026-03-29,代理,华东,软件订阅,11200,36`;
+
+    const icon = { data: '▦', chart: '◒', setting: '⚙', upload: '↥', download: '↧', refresh: '↻', split: '⌘', pivot: '⊞' };
+
+    function parseLine(line, delimiter) {
+      const cells = [];
+      let cell = '', quoted = false;
+      for (let i = 0; i < line.length; i += 1) {
+        const ch = line[i];
+        if (ch === '"') {
+          if (quoted && line[i + 1] === '"') { cell += '"'; i += 1; }
+          else quoted = !quoted;
+        } else if (ch === delimiter && !quoted) { cells.push(cell); cell = ''; }
+        else cell += ch;
+      }
+      cells.push(cell);
+      return cells.map(v => v.trim());
+    }
+
+    function parseDelimited(text, delimiter) {
+      const rows = [];
+      let row = [], cell = '', quoted = false;
+      for (let i = 0; i < text.length; i += 1) {
+        const ch = text[i];
+        if (ch === '"') {
+          if (quoted && text[i + 1] === '"') { cell += '"'; i += 1; }
+          else quoted = !quoted;
+        } else if (ch === delimiter && !quoted) { row.push(cell.trim()); cell = ''; }
+        else if ((ch === '\n' || ch === '\r') && !quoted) {
+          if (ch === '\r' && text[i + 1] === '\n') i += 1;
+          row.push(cell.trim());
+          if (row.some(v => v !== '')) rows.push(row);
+          row = []; cell = '';
+        } else cell += ch;
+      }
+      if (cell.length || row.length) { row.push(cell.trim()); if (row.some(v => v !== '')) rows.push(row); }
+      return rows;
+    }
+
+    function uniqueHeaders(headers) {
+      const seen = {};
+      return headers.map((h, i) => {
+        const base = h || `字段${i + 1}`;
+        seen[base] = (seen[base] || 0) + 1;
+        return seen[base] > 1 ? `${base}_${seen[base]}` : base;
+      });
+    }
+
+    function gridToRows(grid, hasHeader = true) {
+      if (!grid || !grid.length) return { rows: [], headers: [] };
+      const width = Math.max(...grid.map(r => r.length));
+      const headers = uniqueHeaders(hasHeader ? grid[0] : Array.from({ length: width }, (_, i) => `字段${i + 1}`));
+      const body = hasHeader ? grid.slice(1) : grid;
+      const rows = body.filter(r => r.some(v => String(v ?? '').trim() !== '')).map(r => {
+        const obj = {}; headers.forEach((h, i) => { obj[h] = r[i] ?? ''; }); return obj;
+      });
+      return { rows, headers };
+    }
+
+    function parseInput(text, delimiter, hasHeader) {
+      const trimmed = text.trim();
+      if (!trimmed) return { rows: [], headers: [] };
+      if (trimmed.startsWith('[') || trimmed.startsWith('{')) {
+        try {
+          const parsed = JSON.parse(trimmed);
+          const list = Array.isArray(parsed) ? parsed : (Array.isArray(parsed.data) ? parsed.data : []);
+          const headers = uniqueHeaders(Array.from(new Set(list.flatMap(x => Object.keys(x || {})))));
+          return { rows: list.map(item => Object.fromEntries(headers.map(h => [h, item?.[h] ?? '']))), headers };
+        } catch (e) { throw new Error('JSON 格式无法解析，请检查括号和引号。'); }
+      }
+      const first = trimmed.split(/\r?\n/)[0];
+      let actualDelimiter = delimiter;
+      if (delimiter === 'auto') {
+        const candidates = [',', '\t', ';', '|'];
+        actualDelimiter = candidates.sort((a, b) => parseLine(first, b).length - parseLine(first, a).length)[0];
+      }
+      return gridToRows(parseDelimited(text, actualDelimiter), hasHeader);
+    }
+
+    function inferType(values) {
+      const clean = values.filter(v => String(v ?? '').trim() !== '').map(v => String(v).trim());
+      if (!clean.length) return 'text';
+      const numeric = clean.filter(v => /^[-+]?\s*\d[\d,]*(\.\d+)?%?$/.test(v)).length / clean.length;
+      const date = clean.filter(v => /^\d{4}[-/.]\d{1,2}([-/\.]\d{1,2})?$/.test(v) || /^\d{4}年\d{1,2}月/.test(v)).length / clean.length;
+      if (numeric >= .72) return 'num';
+      if (date >= .72) return 'date';
+      return 'text';
+    }
+
+    function toNumber(value) {
+      if (value === null || value === undefined || value === '') return NaN;
+      const normalized = String(value).replace(/[￥$,%\s]/g, '');
+      const n = Number(normalized);
+      return Number.isFinite(n) ? n : NaN;
+    }
+
+    function fmtNumber(value, digits = 0) {
+      if (!Number.isFinite(value)) return '—';
+      return new Intl.NumberFormat('zh-CN', { maximumFractionDigits: digits, minimumFractionDigits: digits }).format(value);
+    }
+
+    function fmtPercent(value, digits = 2) {
+      return Number.isFinite(value) ? `${fmtNumber(value * 100, digits)}%` : '—';
+    }
+
+    function safeRate(numerator, denominator) {
+      return Number.isFinite(numerator) && Number.isFinite(denominator) && denominator > 0 ? numerator / denominator : null;
+    }
+
+    function sumField(rows, field) {
+      if (!field) return 0;
+      return rows.map(row => toNumber(row[field])).filter(Number.isFinite).reduce((sum, value) => sum + value, 0);
+    }
+
+    function autoPickField(fields, patterns) {
+      const normalized = fields.map(field => ({ field, value: String(field).toLowerCase().replace(/[ _-]/g, '') }));
+      const exact = normalized.find(item => patterns.some(pattern => item.value === pattern));
+      if (exact) return exact.field;
+      const partial = normalized.find(item => patterns.some(pattern => item.value.includes(pattern)));
+      return partial ? partial.field : '';
+    }
+
+    function businessMetrics(rows, config) {
+      const totals = {
+        sessions: sumField(rows, config.sessions),
+        orders: sumField(rows, config.orders),
+        adOrders: sumField(rows, config.adOrders),
+        clicks: sumField(rows, config.clicks),
+        adSpend: sumField(rows, config.adSpend),
+        adSales: sumField(rows, config.adSales)
+      };
+      const rates = {
+        overall: safeRate(totals.orders, totals.sessions),
+        ad: safeRate(totals.adOrders, totals.clicks),
+        acos: safeRate(totals.adSpend, totals.adSales)
+      };
+      const rowMetrics = rows.map(row => {
+        const current = {
+          overall: safeRate(toNumber(row[config.orders]), toNumber(row[config.sessions])),
+          ad: safeRate(toNumber(row[config.adOrders]), toNumber(row[config.clicks])),
+          acos: safeRate(toNumber(row[config.adSpend]), toNumber(row[config.adSales]))
+        };
+        const flags = [];
+        if (current.ad !== null && rates.ad !== null && current.ad < rates.ad) flags.push('广告转化低');
+        if (current.overall !== null && rates.overall !== null && current.overall < rates.overall) flags.push('整体转化低');
+        if (current.acos !== null && rates.acos !== null && current.acos > rates.acos) flags.push('ACOS高');
+        return { ...current, flags };
+      });
+      return { totals, rates, rowMetrics };
+    }
+
+    function downloadFile(name, content, mime = 'text/csv;charset=utf-8') {
+      const blob = new Blob([content], { type: mime });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a'); a.href = url; a.download = name; a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 500);
+    }
+
+    function csvEscape(v) { const s = String(v ?? ''); return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s; }
+
+    function aggregate(rows, metric, mode) {
+      if (mode === 'count') return rows.length;
+      const values = rows.map(r => toNumber(r[metric])).filter(Number.isFinite);
+      if (!values.length) return 0;
+      const sum = values.reduce((a, b) => a + b, 0);
+      return mode === 'avg' ? sum / values.length : sum;
+    }
+
+    function colorPerformance(rows, config) {
+      if (!config.color) return { groups: [], totals: { spend: 0, volume: 0, adSales: 0, adOrders: 0, sessions: 0 } };
+      const map = new Map();
+      rows.forEach(row => {
+        const key = String(row[config.color] ?? '').trim() || '未填写颜色';
+        if (!map.has(key)) map.set(key, []);
+        map.get(key).push(row);
+      });
+      const groups = Array.from(map, ([color, items]) => ({
+        color,
+        spend: sumField(items, config.spend),
+        volume: sumField(items, config.volume),
+        adSales: sumField(items, config.adSales),
+        adOrders: sumField(items, config.adOrders),
+        sessions: sumField(items, config.sessions)
+      }));
+      const totals = {
+        spend: groups.reduce((sum, group) => sum + group.spend, 0),
+        volume: groups.reduce((sum, group) => sum + group.volume, 0),
+        adSales: groups.reduce((sum, group) => sum + group.adSales, 0),
+        adOrders: groups.reduce((sum, group) => sum + group.adOrders, 0),
+        sessions: groups.reduce((sum, group) => sum + group.sessions, 0)
+      };
+      return { groups: groups.map(group => ({ ...group, spendShare: safeRate(group.spend, totals.spend), volumeShare: safeRate(group.volume, totals.volume) })).sort((a, b) => b.spend - a.spend), totals };
+    }
+
+    function pieData(groups, valueKey, labelKey = 'color', limit = 4) {
+      const sorted = groups.slice().sort((a, b) => (b[valueKey] || 0) - (a[valueKey] || 0));
+      if (sorted.length <= limit) return sorted.map(group => ({ name: group[labelKey], value: group[valueKey] || 0 }));
+      const top = sorted.slice(0, limit - 1);
+      const other = sorted.slice(limit - 1).reduce((sum, group) => sum + (group[valueKey] || 0), 0);
+      return [...top.map(group => ({ name: group[labelKey], value: group[valueKey] || 0 })), { name: '其他颜色', value: other }];
+    }
+
+    function productPerformance(rows, config) {
+      if (!config.product) return [];
+      const map = new Map();
+      rows.forEach(row => {
+        const name = String(row[config.product] ?? '').trim() || '未填写品名';
+        if (!map.has(name)) map.set(name, []);
+        map.get(name).push(row);
+      });
+      return Array.from(map, ([name, items]) => ({
+        name,
+        overall: safeRate(sumField(items, config.orders), sumField(items, config.sessions)),
+        ad: safeRate(sumField(items, config.adOrders), sumField(items, config.clicks)),
+        acos: safeRate(sumField(items, config.adSpend), sumField(items, config.adSales))
+      }));
+    }
+
+    function displayAnomalyProductName(name, knownColorParts = new Set()) {
+      const text = String(name ?? '').trim();
+      if (!text || text === '未填写品名') return text || '未填写品名';
+      const parts = text.split('-').map(part => part.trim()).filter(Boolean);
+      if (parts.length > 1 && knownColorParts.has(parts[0])) return text;
+      return parts.length > 1 ? parts.slice(1).join('-') : text;
+    }
+
+    function Chart({ option, onPointClick, empty }) {
+      const ref = useRef(null);
+      useEffect(() => {
+        if (!ref.current || !window.echarts || empty) return undefined;
+        const chart = window.echarts.init(ref.current);
+        chart.setOption(option, true);
+        const handler = params => { if (onPointClick && params?.name) onPointClick(params.name); };
+        chart.on('click', handler);
+        const resize = () => chart.resize(); window.addEventListener('resize', resize);
+        return () => { window.removeEventListener('resize', resize); chart.off('click', handler); chart.dispose(); };
+      }, [option, onPointClick, empty]);
+      if (empty) return <div className="empty"><strong>还没有可视化数据</strong>请先在“数据准备”中解析一份数据</div>;
+      return <div className="chart" ref={ref} />;
+    }
+
+    function App() {
+      const [activeTab, setActiveTab] = useState('prepare');
+      const [workflowStep, setWorkflowStep] = useState(1);
+      const [rawText, setRawText] = useState(SAMPLE_CSV);
+      const [delimiter, setDelimiter] = useState('auto');
+      const [hasHeader, setHasHeader] = useState(true);
+      const [rows, setRows] = useState([]);
+      const [headers, setHeaders] = useState([]);
+      const [notice, setNotice] = useState('');
+      const [fileName, setFileName] = useState('示例销售数据');
+      const [splitSource, setSplitSource] = useState('');
+      const [splitDelimiter, setSplitDelimiter] = useState('-');
+      const [splitNames, setSplitNames] = useState('主类,子类');
+      const [dimension, setDimension] = useState('');
+      const [metric, setMetric] = useState('');
+      const [filterValue, setFilterValue] = useState('全部');
+      const [pivotRow, setPivotRow] = useState('');
+      const [pivotCol, setPivotCol] = useState('');
+      const [pivotMetric, setPivotMetric] = useState('');
+      const [pivotAgg, setPivotAgg] = useState('sum');
+      const [splitKeepOriginal, setSplitKeepOriginal] = useState(true);
+      const [splitDone, setSplitDone] = useState(false);
+      const [renameSource, setRenameSource] = useState('');
+      const [renameTarget, setRenameTarget] = useState('');
+      const [sessionsField, setSessionsField] = useState('');
+      const [ordersField, setOrdersField] = useState('');
+      const [adOrdersField, setAdOrdersField] = useState('');
+      const [clicksField, setClicksField] = useState('');
+      const [adSpendField, setAdSpendField] = useState('');
+      const [adSalesField, setAdSalesField] = useState('');
+      const [productField, setProductField] = useState('');
+      const [colorField, setColorField] = useState('');
+      const [colorSpendField, setColorSpendField] = useState('');
+      const [colorVolumeField, setColorVolumeField] = useState('');
+
+      const meta = useMemo(() => headers.map(h => ({ name: h, type: inferType(rows.map(r => r[h])), missing: rows.filter(r => r[h] === '' || r[h] === null || r[h] === undefined).length, unique: new Set(rows.map(r => r[h])).size })), [headers, rows]);
+      const numericFields = meta.filter(m => m.type === 'num').map(m => m.name);
+      const dimensionFields = meta.filter(m => m.type !== 'num').map(m => m.name);
+
+      useEffect(() => {
+        if (!rows.length) return;
+        const nextDim = dimensionFields.includes(dimension) ? dimension : (dimensionFields[0] || headers[0] || '');
+        const nextMetric = numericFields.includes(metric) ? metric : (numericFields[0] || headers[0] || '');
+        setDimension(nextDim); setMetric(nextMetric);
+        setPivotRow(dimensionFields.includes(pivotRow) ? pivotRow : nextDim);
+        setPivotCol(dimensionFields.includes(pivotCol) && pivotCol !== nextDim ? pivotCol : (dimensionFields.find(x => x !== nextDim) || nextDim));
+        setPivotMetric(numericFields.includes(pivotMetric) ? pivotMetric : nextMetric);
+        setSplitSource(headers.includes('品名') ? '品名' : (headers.includes(splitSource) ? splitSource : (headers[0] || '')));
+        setRenameSource(headers.includes(renameSource) ? renameSource : (headers[0] || ''));
+        setRenameTarget(headers.includes(renameSource) ? renameSource : (headers[0] || ''));
+        setSessionsField(headers.includes(sessionsField) ? sessionsField : autoPickField(headers, ['sessionstotal', 'sessions', '会话数', '会话', '访问量']));
+        setOrdersField(headers.includes(ordersField) ? ordersField : autoPickField(headers.filter(header => !/(广告|ad)/i.test(header)), ['订单量', '订单数', '整体订单', 'orders', 'order']));
+        setAdOrdersField(headers.includes(adOrdersField) ? adOrdersField : autoPickField(headers, ['广告订单量', '广告订单数', '广告订单', 'adorders', 'adorder']));
+        setClicksField(headers.includes(clicksField) ? clicksField : autoPickField(headers, ['点击量', '点击数', '点击', 'clicks', 'click']));
+        setAdSpendField(headers.includes(adSpendField) ? adSpendField : autoPickField(headers, ['广告花费', '广告费用', '广告消耗', 'adspend', 'spend']));
+        setAdSalesField(headers.includes(adSalesField) ? adSalesField : autoPickField(headers, ['广告销售额', '广告销售', '广告收入', 'adsales', 'adrevenue']));
+        setProductField(headers.includes(productField) ? productField : (autoPickField(headers, ['品名', '产品名称', '产品', '商品', 'product', 'sku']) || dimensionFields[0] || headers[0] || ''));
+        setColorField(headers.includes('颜色') ? '颜色' : (headers.includes(colorField) ? colorField : (dimensionFields[0] || headers[0] || '')));
+        setColorSpendField(headers.includes(colorSpendField) ? colorSpendField : autoPickField(headers, ['广告花费', '花费', '广告费用', '成本', 'spend', 'cost']));
+        setColorVolumeField(headers.includes(colorVolumeField) ? colorVolumeField : autoPickField(headers, ['销量', '销售量', '订单量', '订单数', 'salesvolume', 'units', 'quantity']));
+      }, [headers, rows.length]);
+
+      const currentDimension = dimension || dimensionFields[0] || headers[0] || '';
+      const currentMetric = metric || numericFields[0] || headers[0] || '';
+      const filterOptions = useMemo(() => ['全部', ...Array.from(new Set(rows.map(r => String(r[currentDimension] ?? '未填写'))))], [rows, currentDimension]);
+      const filteredRows = useMemo(() => filterValue === '全部' ? rows : rows.filter(r => String(r[currentDimension] ?? '未填写') === filterValue), [rows, currentDimension, filterValue]);
+      const filteredIndexedRows = useMemo(() => rows.map((row, index) => ({ row, index })).filter(({ row }) => filterValue === '全部' || String(row[currentDimension] ?? '未填写') === filterValue), [rows, currentDimension, filterValue]);
+      const kpiTotal = useMemo(() => aggregate(filteredRows, currentMetric, 'sum'), [filteredRows, currentMetric]);
+      const kpiAvg = useMemo(() => aggregate(filteredRows, currentMetric, 'avg'), [filteredRows, currentMetric]);
+      const formulaConfig = useMemo(() => ({ sessions: sessionsField, orders: ordersField, adOrders: adOrdersField, clicks: clicksField, adSpend: adSpendField, adSales: adSalesField }), [sessionsField, ordersField, adOrdersField, clicksField, adSpendField, adSalesField]);
+      const business = useMemo(() => businessMetrics(rows, formulaConfig), [rows, formulaConfig]);
+      const flaggedProducts = useMemo(() => {
+        if (!productField) return [];
+        const map = new Map();
+        business.rowMetrics.forEach((metricRow, index) => {
+          if (!metricRow.flags.length) return;
+          const name = String(rows[index][productField] ?? '未填写品名');
+          if (!map.has(name)) map.set(name, new Set());
+          metricRow.flags.forEach(flag => map.get(name).add(flag));
+        });
+        return Array.from(map, ([name, flags]) => ({ name, flags: Array.from(flags) }));
+      }, [business.rowMetrics, productField, rows]);
+      const colorConfig = useMemo(() => ({ color: colorField || (headers.includes('颜色') ? '颜色' : ''), spend: colorSpendField, volume: colorVolumeField, adSales: adSalesField, adOrders: adOrdersField, sessions: sessionsField }), [colorField, headers, colorSpendField, colorVolumeField, adSalesField, adOrdersField, sessionsField]);
+      const colorSummary = useMemo(() => colorPerformance(rows, colorConfig), [rows, colorConfig]);
+      const productConfig = useMemo(() => ({ product: productField, orders: ordersField, sessions: sessionsField, adOrders: adOrdersField, clicks: clicksField, adSpend: adSpendField, adSales: adSalesField }), [productField, ordersField, sessionsField, adOrdersField, clicksField, adSpendField, adSalesField]);
+      const productAnomalies = useMemo(() => productPerformance(rows, productConfig), [rows, productConfig]);
+      const anomalyPanels = [
+        { key: 'ad', title: '广告转化低的品名', tone: 'ad', threshold: business.rates.ad, test: item => item.ad !== null && business.rates.ad !== null && item.ad < business.rates.ad },
+        { key: 'overall', title: '整体转化低的品名', tone: 'overall', threshold: business.rates.overall, test: item => item.overall !== null && business.rates.overall !== null && item.overall < business.rates.overall },
+        { key: 'acos', title: 'ACOS 高的品名', tone: 'acos', threshold: business.rates.acos, test: item => item.acos !== null && business.rates.acos !== null && item.acos > business.rates.acos }
+      ];
+
+      const colorSpendPieOption = useMemo(() => ({
+        color: ['#f26b5b', '#20b6c8', '#f2c45e', '#67b77a', '#9b7fca', '#6f9dc5', '#d99365'],
+        tooltip: { trigger: 'item', valueFormatter: value => fmtPercent(Number(value) / 100, 2) },
+        legend: { type: 'scroll', orient: 'vertical', right: 0, top: 'middle', textStyle: { color: '#6f7e89', fontSize: 10 } },
+        series: [{ type: 'pie', radius: ['43%', '72%'], center: ['34%', '50%'], label: { show: true, formatter: params => `${params.name} ${fmtPercent(params.value / 100, 1)}`, fontSize: 10 }, data: colorSummary.groups.length ? pieData(colorSummary.groups, 'spendShare').map(item => ({ name: item.name, value: (item.value || 0) * 100 })) : [] }]
+      }), [colorSummary.groups]);
+
+      const colorVolumePieOption = useMemo(() => ({
+        color: ['#20b6c8', '#f26b5b', '#f2c45e', '#67b77a', '#9b7fca', '#6f9dc5', '#d99365'],
+        tooltip: { trigger: 'item', valueFormatter: value => fmtPercent(Number(value) / 100, 2) },
+        legend: { type: 'scroll', orient: 'vertical', right: 0, top: 'middle', textStyle: { color: '#6f7e89', fontSize: 10 } },
+        series: [{ type: 'pie', radius: ['43%', '72%'], center: ['34%', '50%'], label: { show: true, formatter: params => `${params.name} ${fmtPercent(params.value / 100, 1)}`, fontSize: 10 }, data: colorSummary.groups.length ? pieData(colorSummary.groups, 'volumeShare').map(item => ({ name: item.name, value: (item.value || 0) * 100 })) : [] }]
+      }), [colorSummary.groups]);
+
+      const pivot = useMemo(() => {
+        if (!rows.length || !pivotRow || !pivotCol || !pivotMetric) return { cols: [], values: [] };
+        const rowKeys = Array.from(new Set(rows.map(r => String(r[pivotRow] ?? '未填写'))));
+        const colKeys = Array.from(new Set(rows.map(r => String(r[pivotCol] ?? '未填写'))));
+        const values = rowKeys.map(rk => ({ key: rk, cells: colKeys.map(ck => aggregate(rows.filter(r => String(r[pivotRow] ?? '未填写') === rk && String(r[pivotCol] ?? '未填写') === ck), pivotMetric, pivotAgg)) }));
+        return { cols: colKeys, values };
+      }, [rows, pivotRow, pivotCol, pivotMetric, pivotAgg]);
+
+      function showNotice(message) { setNotice(message); setTimeout(() => setNotice(''), 2400); }
+
+      function applyParse(nextText = rawText, sourceName = fileName) {
+        try {
+          const result = parseInput(nextText, delimiter, hasHeader);
+          if (!result.rows.length) { showNotice('没有解析到数据行，请检查分隔符或首行设置。'); return; }
+          setRows(result.rows); setHeaders(result.headers); setFileName(sourceName); setFilterValue('全部'); setSplitDone(false); setWorkflowStep(2);
+          showNotice(`已解析 ${result.rows.length} 行，识别到 ${result.headers.length} 个字段`);
+        } catch (e) { showNotice(e.message || '解析失败'); }
+      }
+
+      function loadSample() { setRawText(SAMPLE_CSV); setDelimiter('auto'); setHasHeader(true); applyParse(SAMPLE_CSV, '示例销售数据'); }
+
+      async function handleFile(event) {
+        const file = event.target.files?.[0]; if (!file) return;
+        const ext = file.name.split('.').pop().toLowerCase();
+        try {
+          if (ext === 'xlsx' || ext === 'xls') {
+            if (!window.XLSX) throw new Error('XLSX 解析库尚未加载，请稍后重试。');
+            const workbook = window.XLSX.read(await file.arrayBuffer(), { type: 'array' });
+            const sheet = workbook.Sheets[workbook.SheetNames[0]];
+            const grid = window.XLSX.utils.sheet_to_json(sheet, { header: 1, raw: false, defval: '' });
+            const text = grid.map(r => r.map(v => csvEscape(v)).join(',')).join('\n');
+            setRawText(text); applyParse(text, file.name);
+          } else {
+            const text = await file.text(); setRawText(text); applyParse(text, file.name);
+          }
+        } catch (e) { showNotice(e.message || '文件读取失败'); }
+        event.target.value = '';
+      }
+
+      function applySplit() {
+        if (splitDone) { showNotice('本份数据已经完成固定分列，如需重新处理请重新上传 Excel。'); return; }
+        const source = headers.includes('品名') ? '品名' : splitSource;
+        if (!source || !headers.includes(source)) { showNotice('当前数据中没有找到“品名”字段'); return; }
+        const names = ['主类', '子类'];
+        const nextHeaders = [...headers];
+        names.forEach(n => { if (!nextHeaders.includes(n)) nextHeaders.push(n); });
+        const splitRows = rows.map(row => {
+          const parts = String(row[source] ?? '').split('-');
+          const next = { ...row };
+          names.forEach((name, index) => { next[name] = (parts[index] ?? '').trim(); });
+          if (!splitKeepOriginal) delete next[source];
+          return next;
+        });
+        const finalHeaders = Array.from(new Set((splitKeepOriginal ? nextHeaders : nextHeaders.filter(h => h !== source)).map(header => header === '子类' ? '颜色' : header)));
+        const nextRows = splitRows.map(row => {
+          const next = { ...row };
+          next['颜色'] = next['子类'];
+          delete next['子类'];
+          return next;
+        });
+        setHeaders(finalHeaders); setRows(nextRows); setFilterValue('全部'); setSplitDone(true); setRenameSource('颜色'); setRenameTarget('颜色'); setColorField('颜色'); setPivotRow('颜色'); setWorkflowStep(3);
+        showNotice('已按固定流程：品名 → 主类 / 子类，并将子类重命名为颜色');
+      }
+
+      function applyRename() {
+        const source = String(renameSource || '').trim();
+        const target = String(renameTarget || '').trim();
+        if (!source || !headers.includes(source)) { showNotice('请选择要重命名的字段'); return; }
+        if (!target) { showNotice('请输入新的字段名称'); return; }
+        if (source !== target && headers.includes(target)) { showNotice(`字段“${target}”已存在，请换一个名称`); return; }
+        const nextHeaders = headers.map(header => header === source ? target : header);
+        const nextRows = rows.map(row => {
+          const next = { ...row };
+          next[target] = next[source];
+          if (source !== target) delete next[source];
+          return next;
+        });
+        const replaceState = setter => setter(value => value === source ? target : value);
+        replaceState(setDimension); replaceState(setMetric); replaceState(setSplitSource); replaceState(setPivotRow); replaceState(setPivotCol); replaceState(setPivotMetric);
+        replaceState(setSessionsField); replaceState(setOrdersField); replaceState(setAdOrdersField); replaceState(setClicksField); replaceState(setAdSpendField); replaceState(setAdSalesField); replaceState(setProductField); replaceState(setColorField); replaceState(setColorSpendField); replaceState(setColorVolumeField);
+        setHeaders(nextHeaders); setRows(nextRows); setRenameSource(target); setRenameTarget(target); setFilterValue('全部');
+        showNotice(`字段已重命名为“${target}”`);
+      }
+
+      function exportData() {
+        if (!rows.length) { showNotice('暂无数据可导出'); return; }
+        const includeBusiness = [sessionsField, ordersField, adOrdersField, clicksField, adSpendField, adSalesField].some(Boolean);
+        const extraHeaders = includeBusiness ? ['整体转化', '广告转化', 'ACOS', '指标标记'] : [];
+        const csv = [[...headers, ...extraHeaders].join(','), ...rows.map((row, index) => {
+          const derived = includeBusiness ? [business.rowMetrics[index].overall, business.rowMetrics[index].ad, business.rowMetrics[index].acos, business.rowMetrics[index].flags.join('、')] : [];
+          return [...headers.map(h => csvEscape(row[h])), ...derived.map(csvEscape)].join(',');
+        })].join('\n');
+        downloadFile(`${fileName || 'dataset'}-processed.csv`, '\ufeff' + csv); showNotice('已导出处理后的数据');
+      }
+
+      function exportPivot() {
+        if (!pivot.values.length) { showNotice('暂无透视结果'); return; }
+        const csv = [[pivotRow, ...pivot.cols].join(','), ...pivot.values.map(r => [r.key, ...r.cells].map(csvEscape).join(','))].join('\n');
+        downloadFile(`${fileName || 'dataset'}-pivot.csv`, '\ufeff' + csv); showNotice('已导出透视结果');
+      }
+
+      function navigate(tab) {
+        if (tab === 'dashboard' && !rows.length) { setActiveTab('prepare'); showNotice('请先上传并解析 Excel，再进入分析看板。'); return; }
+        if (tab === 'dashboard' && !splitDone) { setActiveTab('prepare'); showNotice('请先执行固定分列：品名按“-”拆分并生成颜色字段。'); return; }
+        setActiveTab(tab); if (tab === 'dashboard' && rows.length) setWorkflowStep(4);
+      }
+
+      function renderAnomalyList(panel) {
+        const items = productAnomalies.filter(panel.test);
+        const knownColorParts = new Set([
+          ...colorSummary.groups.map(group => String(group.color ?? '').trim()),
+          ...rows.map(row => String(row[colorField || '颜色'] ?? '').trim())
+        ].filter(Boolean));
+        return <div className={`metric-anomaly ${panel.tone}`}>
+          <div className="metric-anomaly-head"><span className="metric-anomaly-title">{panel.title}</span><span className="metric-anomaly-threshold">总阈值：{fmtPercent(panel.threshold)}</span></div>
+          <div className="anomaly-items">
+            {items.length ? items.map(item => <div className="anomaly-item" key={item.name}>
+              <strong title={item.name}>{displayAnomalyProductName(item.name, knownColorParts)}</strong>
+              <div className="anomaly-value">{panel.key === 'ad' ? `广告转化 ${fmtPercent(item.ad)}` : panel.key === 'overall' ? `整体转化 ${fmtPercent(item.overall)}` : `ACOS ${fmtPercent(item.acos)}`}</div>
+            </div>) : <span className="anomaly-empty">暂无符合条件的品名，或尚未配置字段。</span>}
+          </div>
+        </div>;
+      }
+
+      const flow = [
+        ['上传 Excel', '导入工作簿并识别字段'],
+        ['整理字段', '清洗 / 分列 / 校验'],
+        ['生成透视', '选择行列与聚合指标'],
+        ['查看看板', '联动筛选与导出结果']
+      ];
+
+      return <div className="app-shell">
+        <aside className="sidebar">
+          <div className="brand"><div className="brand-mark">DA</div><div><strong>Data Atelier</strong><span>数据处理工作台</span></div></div>
+          <div><div className="nav-label">Workspace</div><nav className="nav">
+            <button className={activeTab === 'dashboard' ? 'active' : ''} onClick={() => navigate('dashboard')}><span className="nav-icon">{icon.chart}</span>分析看板</button>
+            <button className={activeTab === 'prepare' ? 'active' : ''} onClick={() => navigate('prepare')}><span className="nav-icon">{icon.data}</span>数据准备</button>
+          </nav></div>
+          <div className="sidebar-foot">本地优先 · 数据不会上传<br />支持 CSV / TSV / JSON / XLSX</div>
+        </aside>
+        <main className="workspace">
+          <header className="topbar"><div><h1>{activeTab === 'dashboard' ? '分析看板' : '数据准备'}</h1><p>{fileName || '未命名数据集'} · {rows.length ? `${rows.length} 行 × ${headers.length} 列` : '等待上传 Excel'}</p></div><div className="top-actions"><span className="status-pill"><span className="status-dot"></span>本地计算已开启</span><label className="btn primary small">{icon.upload} 上传 Excel<input type="file" accept=".xlsx,.xls,.csv,.tsv,.txt,.json" onChange={handleFile} hidden /></label></div></header>
+          <div className="content">
+            <div className="page-head"><div><div className="eyebrow">Fixed workflow / 01</div><h2>{activeTab === 'dashboard' ? '把原始数据变成可行动的视图' : '按固定流程，把 Excel 变成看板'}</h2><p>{activeTab === 'dashboard' ? '透视、筛选与图表联动都在同一张画布上完成。' : '从上传工作簿开始，按顺序完成整理、透视和可视化。'}</p></div><div className="head-note">数据在浏览器内处理。你可以随时导出处理后的明细与透视结果。</div></div>
+            <div className="workflow">{flow.map((item, i) => { const n = i + 1; const state = n < workflowStep ? 'done' : n === workflowStep ? 'current' : ''; return <button key={n} className={`workflow-step ${state}`} onClick={() => { if (n === 1) navigate('prepare'); if (n === 2) navigate('prepare'); if (n >= 3) navigate('dashboard'); }}><span className="step-no">{n < workflowStep ? '✓' : n}</span><span><strong>{item[0]}</strong><span>{item[1]}</span></span></button>; })}</div>
+            {activeTab === 'prepare' ? <>
+              <div className="grid import-grid">
+                <section className="card"><div className="card-head"><div><h3>输入数据</h3><p>支持自动识别分隔符；首行为字段名</p></div><button className="btn small" onClick={loadSample}>{icon.refresh} 加载示例</button></div><div className="card-body">
+                  <div className="dropzone"><div className="drop-icon">{icon.upload}</div><div><strong>拖入文件或从剪贴板粘贴</strong><span>CSV / TSV / JSON / Excel · 仅在本地读取</span></div><label className="btn small">选择文件<input type="file" accept=".csv,.tsv,.txt,.json,.xlsx,.xls" onChange={handleFile} hidden /></label></div>
+                  <div className="field-row"><div className="field"><label>分隔符</label><select value={delimiter} onChange={e => setDelimiter(e.target.value)}><option value="auto">自动识别</option><option value=",">逗号 ,</option><option value="\t">制表符 Tab</option><option value=";">分号 ;</option><option value="|">竖线 |</option></select></div><label className="check" style={{ alignSelf: 'end', paddingBottom: 10 }}><input type="checkbox" checked={hasHeader} onChange={e => setHasHeader(e.target.checked)} /> 第一行作为字段名</label></div>
+                  <div className="field" style={{ marginTop: 13 }}><label>原始数据</label><textarea className="raw-input" value={rawText} onChange={e => setRawText(e.target.value)} spellCheck="false" /></div>
+                  <div className="field-actions"><span className="muted" style={{ fontSize: 10 }}>解析前可直接编辑，适合快速修正列名或空值。</span><button className="btn primary" onClick={() => applyParse()}>{icon.refresh} 解析并更新</button></div>
+                </div></section>
+                <section className="card"><div className="card-head"><div><h3>字段摘要</h3><p>自动推断类型、缺失与唯一值</p></div></div><div className="card-body">
+                  {rows.length ? <><div className="mini-stats"><div className="mini-stat"><span>数据行</span><strong>{fmtNumber(rows.length)}</strong></div><div className="mini-stat"><span>字段</span><strong>{headers.length}</strong></div><div className="mini-stat"><span>数值字段</span><strong>{numericFields.length}</strong></div></div><div className="schema">{meta.map(m => <div className="schema-row" key={m.name}><span className="schema-name" title={m.name}>{m.name}</span><span className="schema-stat"><span className={`badge ${m.type}`}>{m.type === 'num' ? '数值' : m.type === 'date' ? '日期' : '文本'}</span>{m.unique} 个值 · {m.missing} 空</span></div>)}</div></> : <div className="empty"><strong>等待一份数据</strong>解析后会在这里看到字段健康度</div>}
+                </div></section>
+                <section className="card span-12"><div className="card-head"><div><h3>{icon.split} 固定数据分列</h3><p>固定流程：以“品名”为原字段，用 “-” 分隔成“主类 / 子类”，并自动将“子类”重命名为“颜色”</p></div><span className="status-pill">固定规则</span></div><div className="card-body"><div className="toolbar"><div className="field"><label>原字段</label><select value={splitSource} onChange={e => setSplitSource(e.target.value)} disabled={!headers.length || splitDone}><option value="">请选择字段</option>{headers.map(h => <option key={h} value={h}>{h}</option>)}</select></div><div className="field"><label>拆分符</label><input value="-" readOnly /></div><div className="field" style={{ minWidth: 260 }}><label>新字段名（固定）</label><input value="主类,子类" readOnly /></div><label className="check" style={{ paddingBottom: 10 }}><input type="checkbox" checked={splitKeepOriginal} onChange={e => setSplitKeepOriginal(e.target.checked)} /> 保留原字段</label><button className="btn primary" onClick={applySplit} disabled={!rows.length || splitDone}>{splitDone ? '已完成' : '执行固定分列'}</button></div><p className="split-note">执行后会自动生成“颜色”字段并作为后续透视的第一列；如需重新处理，请重新上传 Excel。</p></div></section>
+                <section className="card span-12"><div className="card-head"><div><h3>字段重命名</h3><p>分列后可继续把新字段改成业务口径名称，公式选择会同步更新</p></div></div><div className="card-body"><div className="toolbar"><div className="field"><label>当前字段</label><select value={renameSource} onChange={e => { setRenameSource(e.target.value); setRenameTarget(e.target.value); }} disabled={!headers.length}><option value="">请选择字段</option>{headers.map(h => <option key={h} value={h}>{h}</option>)}</select></div><div className="field" style={{ minWidth: 260 }}><label>新的字段名称</label><input value={renameTarget} onChange={e => setRenameTarget(e.target.value)} placeholder="例如 SessionsTotal" /></div><button className="btn primary" onClick={applyRename} disabled={!rows.length}>确认重命名</button></div><p className="rename-hint">重命名只改变当前内存中的字段名和结果，不会改写原始文本；导出处理后的数据即可保存新名称。</p></div></section>
+                <section className="card span-12"><div className="card-head"><div><h3>数据预览</h3><p>展示前 12 行，便于检查处理结果</p></div><button className="btn small" onClick={exportData} disabled={!rows.length}>{icon.download} 导出处理后的数据</button></div><div className="card-body" style={{ paddingTop: 0 }}>{rows.length ? <div className="table-wrap"><table><thead><tr>{headers.map(h => <th key={h}>{h}</th>)}</tr></thead><tbody>{rows.slice(0, 12).map((r, i) => <tr key={i}>{headers.map(h => <td key={h} className={inferType(rows.map(x => x[h])) === 'num' ? 'num-cell' : ''}>{String(r[h] ?? '') || <span className="muted">空</span>}</td>)}</tr>)}</tbody></table></div> : <div className="empty"><strong>暂无预览</strong>请先解析数据</div>}</div></section>
+              </div>
+            </> : <>
+              {!rows.length ? <section className="card"><div className="empty"><strong>从一份数据开始</strong>点击右上角“导入数据”，或切换到“数据准备”加载示例。</div></section> : <>
+                <section className="card" style={{ marginBottom: 18 }}><div className="card-body"><div className="toolbar"><div className="field"><label>分析维度</label><select value={currentDimension} onChange={e => { setDimension(e.target.value); setFilterValue('全部'); }}>{dimensionFields.map(h => <option key={h} value={h}>{h}</option>)}</select></div><div className="field"><label>指标</label><select value={currentMetric} onChange={e => setMetric(e.target.value)}>{headers.map(h => <option key={h} value={h}>{h}</option>)}</select></div><div className="field"><label>快速筛选 · {currentDimension}</label><select value={filterValue} onChange={e => setFilterValue(e.target.value)}>{filterOptions.map(v => <option key={v} value={v}>{v}</option>)}</select></div><button className="btn ghost" onClick={() => setFilterValue('全部')} disabled={filterValue === '全部'}>清除筛选</button></div></div></section>
+                {filterValue !== '全部' && <div className="filter-bar"><span>当前筛选：<strong>{currentDimension} = {filterValue}</strong> · 图表和透视均已联动</span><button className="btn small" onClick={() => setFilterValue('全部')}>清除</button></div>}
+                <section className="card" style={{ marginBottom: 18 }}><div className="card-head"><div><h3>业务指标口径</h3><p>总指标按“各字段求和后再相除”，不是逐行平均值</p></div><span className="status-pill">固定公式</span></div><div className="card-body"><div className="metric-grid"><div className="field"><label>SessionsTotal（分母）</label><select value={sessionsField} onChange={e => setSessionsField(e.target.value)}><option value="">请选择字段</option>{headers.map(h => <option key={h} value={h}>{h}</option>)}</select></div><div className="field"><label>订单量（分子）</label><select value={ordersField} onChange={e => setOrdersField(e.target.value)}><option value="">请选择字段</option>{headers.map(h => <option key={h} value={h}>{h}</option>)}</select></div><div className="field"><label>广告订单量</label><select value={adOrdersField} onChange={e => setAdOrdersField(e.target.value)}><option value="">请选择字段</option>{headers.map(h => <option key={h} value={h}>{h}</option>)}</select></div><div className="field"><label>点击</label><select value={clicksField} onChange={e => setClicksField(e.target.value)}><option value="">请选择字段</option>{headers.map(h => <option key={h} value={h}>{h}</option>)}</select></div><div className="field"><label>广告花费</label><select value={adSpendField} onChange={e => setAdSpendField(e.target.value)}><option value="">请选择字段</option>{headers.map(h => <option key={h} value={h}>{h}</option>)}</select></div><div className="field"><label>广告销售额</label><select value={adSalesField} onChange={e => setAdSalesField(e.target.value)}><option value="">请选择字段</option>{headers.map(h => <option key={h} value={h}>{h}</option>)}</select></div><div className="field"><label>品名字段（用于标记）</label><select value={productField} onChange={e => setProductField(e.target.value)}><option value="">请选择字段</option>{headers.map(h => <option key={h} value={h}>{h}</option>)}</select></div></div><p className="rename-hint">整体转化 = Σ订单量 / ΣSessionsTotal；广告转化 = Σ广告订单量 / Σ点击；ACOS = Σ广告花费 / Σ广告销售额。</p></div></section>
+                <section className="card" style={{ marginBottom: 18 }}><div className="card-head"><div><h3>颜色透视口径</h3><p>固定以“颜色”为第一列，汇总花费、销量、广告销售额、广告订单和 Sessions-Total</p></div><span className="status-pill">颜色分析</span></div><div className="card-body"><div className="metric-grid"><div className="field"><label>颜色字段</label><select value={colorField} onChange={e => setColorField(e.target.value)}><option value="">请选择字段</option>{headers.map(h => <option key={h} value={h}>{h}</option>)}</select></div><div className="field"><label>花费字段</label><select value={colorSpendField} onChange={e => setColorSpendField(e.target.value)}><option value="">请选择字段</option>{headers.map(h => <option key={h} value={h}>{h}</option>)}</select></div><div className="field"><label>销量字段</label><select value={colorVolumeField} onChange={e => setColorVolumeField(e.target.value)}><option value="">请选择字段</option>{headers.map(h => <option key={h} value={h}>{h}</option>)}</select></div></div><p className="rename-hint">花费占比 = 颜色花费 ÷ 全部颜色花费；销量占比 = 颜色销量 ÷ 全部颜色销量。两项占比用饼图呈现。</p></div></section>
+                <div className="dashboard-grid">
+                  <section className="card span-12"><div className="card-head"><div><h3>公式汇总与异常品名</h3><p>异常品名去掉主类前缀，展示“颜色-规格”；完整原名可悬停查看。阈值来自全量数据总公式，当前筛选不会改变标记基准</p></div></div><div className="card-body"><div className="metric-summary"><div className="metric-result-grid"><div className="metric-result overall"><div className="metric-label">整体转化</div><strong>{fmtPercent(business.rates.overall)}</strong><small>Σ订单量 {fmtNumber(business.totals.orders)} ÷ ΣSessionsTotal {fmtNumber(business.totals.sessions)}</small>{renderAnomalyList(anomalyPanels.find(panel => panel.key === 'overall'))}</div><div className="metric-result ad"><div className="metric-label">广告转化</div><strong>{fmtPercent(business.rates.ad)}</strong><small>Σ广告订单量 {fmtNumber(business.totals.adOrders)} ÷ Σ点击 {fmtNumber(business.totals.clicks)}</small>{renderAnomalyList(anomalyPanels.find(panel => panel.key === 'ad'))}</div><div className="metric-result acos"><div className="metric-label">ACOS</div><strong>{fmtPercent(business.rates.acos)}</strong><small>Σ广告花费 {fmtNumber(business.totals.adSpend)} ÷ Σ广告销售额 {fmtNumber(business.totals.adSales)}</small>{renderAnomalyList(anomalyPanels.find(panel => panel.key === 'acos'))}</div></div></div></div></section>
+                  <div className="kpis"><div className="kpi" style={{ '--kpi-color': '#20b6c8' }}><div className="kpi-label">可分析行数</div><div className="kpi-value">{fmtNumber(filteredRows.length)}</div><div className="kpi-foot">{filterValue === '全部' ? '完整数据集' : '筛选后结果'}</div></div><div className="kpi" style={{ '--kpi-color': '#f26b5b' }}><div className="kpi-label">{currentMetric} · 总计</div><div className="kpi-value">{fmtNumber(kpiTotal)}</div><div className="kpi-foot">按当前筛选范围计算</div></div><div className="kpi" style={{ '--kpi-color': '#f2c45e' }}><div className="kpi-label">{currentMetric} · 行均值（通用）</div><div className="kpi-value">{fmtNumber(kpiAvg)}</div><div className="kpi-foot">业务公式不使用此平均值</div></div><div className="kpi" style={{ '--kpi-color': '#67b77a' }}><div className="kpi-label">{currentDimension} · 去重</div><div className="kpi-value">{new Set(filteredRows.map(r => r[currentDimension])).size}</div><div className="kpi-foot">可点击图表快速下钻</div></div></div>
+                  <section className="card span-12"><div className="card-head"><div><h3>颜色表现透视</h3><p>第一列固定为颜色；金额和数量均按颜色求和，占比以全量颜色总和为基准</p></div><button className="btn small" onClick={() => { if (!colorSummary.groups.length) { showNotice('请先配置颜色、花费和销量字段'); return; } const csv = [['颜色', '花费', '花费占比', '销量', '销量占比', '广告销售额', '广告订单', 'Sessions-Total'].join(','), ...colorSummary.groups.map(group => [group.color, group.spend, group.spendShare, group.volume, group.volumeShare, group.adSales, group.adOrders, group.sessions].map(csvEscape).join(','))].join('\n'); downloadFile(`${fileName || 'dataset'}-color-pivot.csv`, '\ufeff' + csv); showNotice('已导出颜色透视结果'); }}>{icon.download} 导出颜色透视</button></div><div className="card-body" style={{ paddingTop: 0 }}>{colorSummary.groups.length ? <div className="table-wrap"><table><thead><tr><th>颜色</th><th className="num-cell">花费</th><th className="num-cell">花费占比</th><th className="num-cell">销量</th><th className="num-cell">销量占比</th><th className="num-cell">广告销售额</th><th className="num-cell">广告订单</th><th className="num-cell">Sessions-Total</th></tr></thead><tbody>{colorSummary.groups.map(group => <tr key={group.color}><td className="product-cell">{group.color}</td><td className="num-cell">{fmtNumber(group.spend)}</td><td className="num-cell">{fmtPercent(group.spendShare)}</td><td className="num-cell">{fmtNumber(group.volume)}</td><td className="num-cell">{fmtPercent(group.volumeShare)}</td><td className="num-cell">{fmtNumber(group.adSales)}</td><td className="num-cell">{fmtNumber(group.adOrders)}</td><td className="num-cell">{fmtNumber(group.sessions)}</td></tr>)}<tr><td><strong>总计</strong></td><td className="num-cell"><strong>{fmtNumber(colorSummary.totals.spend)}</strong></td><td className="num-cell"><strong>{fmtPercent(safeRate(colorSummary.totals.spend, colorSummary.totals.spend))}</strong></td><td className="num-cell"><strong>{fmtNumber(colorSummary.totals.volume)}</strong></td><td className="num-cell"><strong>{fmtPercent(safeRate(colorSummary.totals.volume, colorSummary.totals.volume))}</strong></td><td className="num-cell"><strong>{fmtNumber(colorSummary.totals.adSales)}</strong></td><td className="num-cell"><strong>{fmtNumber(colorSummary.totals.adOrders)}</strong></td><td className="num-cell"><strong>{fmtNumber(colorSummary.totals.sessions)}</strong></td></tr></tbody></table></div> : <div className="empty"><strong>等待颜色透视</strong>请确认“颜色 / 花费 / 销量”字段已配置。</div>}</div></section>
+                  <section className="card chart-card span-6"><div className="card-head"><div><h3>花费占比 · 颜色</h3><p>按颜色汇总花费，饼图显示构成</p></div></div><div className="card-body"><Chart option={colorSpendPieOption} empty={!colorSummary.groups.length} onPointClick={name => { setDimension(colorField || '颜色'); setFilterValue(name); }} /></div></section>
+                  <section className="card chart-card span-6"><div className="card-head"><div><h3>销量占比 · 颜色</h3><p>按颜色汇总销量，饼图显示构成</p></div></div><div className="card-body"><Chart option={colorVolumePieOption} empty={!colorSummary.groups.length} onPointClick={name => { setDimension(colorField || '颜色'); setFilterValue(name); }} /></div></section>
+                  <section className="card span-12"><div className="card-head"><div><h3>{icon.pivot} 透视表</h3><p>按行 / 列维度重组指标，颜色是固定第一列</p></div><button className="btn small" onClick={exportPivot}>{icon.download} 导出透视结果</button></div><div className="card-body"><div className="toolbar" style={{ marginBottom: 16 }}><div className="field"><label>行维度（固定）</label><select value={pivotRow} onChange={e => setPivotRow(e.target.value)} disabled={splitDone}>{dimensionFields.map(h => <option key={h} value={h}>{h}</option>)}</select></div><div className="field"><label>列维度</label><select value={pivotCol} onChange={e => setPivotCol(e.target.value)}>{dimensionFields.map(h => <option key={h} value={h}>{h}</option>)}</select></div><div className="field"><label>值字段</label><select value={pivotMetric} onChange={e => setPivotMetric(e.target.value)}>{headers.map(h => <option key={h} value={h}>{h}</option>)}</select></div><div className="field"><label>聚合方式</label><select value={pivotAgg} onChange={e => setPivotAgg(e.target.value)}><option value="sum">求和</option><option value="avg">平均值</option><option value="count">计数</option></select></div></div>{pivot.values.length ? <div className="table-wrap"><table><thead><tr><th>{pivotRow}</th>{pivot.cols.map(c => <th key={c} className="num-cell">{c}</th>)}<th className="num-cell">总计</th></tr></thead><tbody>{pivot.values.map(r => <tr key={r.key}><td>{r.key}</td>{r.cells.map((v, i) => <td key={i} className="num-cell">{fmtNumber(v)}</td>)}<td className="num-cell"><strong>{fmtNumber(r.cells.reduce((a, b) => a + b, 0))}</strong></td></tr>)}</tbody></table></div> : <div className="empty">透视表需要至少两个维度字段。</div>}</div></section>
+                  <section className="card span-12"><div className="card-head"><div><h3>明细抽样</h3><p>当前筛选结果 · 前 20 行 · 红色品名表示命中业务阈值</p></div></div><div className="card-body" style={{ paddingTop: 0 }}><div className="table-wrap"><table><thead><tr>{headers.map(h => <th key={h}>{h}</th>)}</tr></thead><tbody>{filteredIndexedRows.slice(0, 20).map(({ row, index }) => { const flags = business.rowMetrics[index]?.flags || []; return <tr key={index}>{headers.map(h => <td key={h} className={`${inferType(rows.map(x => x[h])) === 'num' ? 'num-cell' : ''} ${h === productField && flags.length ? 'product-cell flagged' : ''}`}>{String(row[h] ?? '') || <span className="muted">空</span>}{h === productField && flags.length ? <span className="row-flag" title={flags.join('、')}><span></span><span></span></span> : null}</td>)}</tr>; })}</tbody></table></div></div></section>
+                </div>
+              </>}
+            </>}
+            <div className="footer-note">Data Atelier · 本地分析原型 · 处理结果可导出为 CSV</div>
+          </div>
+        </main>
+        {notice && <div className="toast">{notice}</div>}
+      </div>;
+    }
+
+    ReactDOM.createRoot(document.getElementById('root')).render(<App />);
+  </script>
+</body>
+</html>
